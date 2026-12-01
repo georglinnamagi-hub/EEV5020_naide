@@ -1,0 +1,109 @@
+// Põhiprogramm – plokkskeemi järgi
+
+#include <Wire.h>
+#include <Servo.h>
+#include <LiquidCrystal_I2C.h>
+
+// ---- Viigud ----
+#define RESET_NUPP   2
+#define STARDIANDUR  3
+#define FINISHIANDUR 4
+
+// ---- Olekud ----
+enum Olek { OOTEL, MANG, FINISH, VIGA };
+Olek olek;
+
+// ---- Riistvara ----
+Servo servo1, servo2, servo3;
+LiquidCrystal_I2C lcd1(0x27, 16, 2);
+LiquidCrystal_I2C lcd2(0x26, 16, 2);
+LiquidCrystal_I2C lcd3(0x25, 16, 2);
+
+// ---- Muutujad ----
+bool reset, start, finish;
+unsigned long taimer;
+
+// ================= ALGUS =================
+void setup() {
+  // Algväärtused
+  olek = OOTEL;
+  taimer = 0;
+
+  // Riistvara käivitus: IMU, 3x servot, 3 LCD-d
+  Wire.begin();
+  servo1.attach(9);
+  servo2.attach(10);
+  servo3.attach(11);
+  lcd1.init();
+  lcd2.init();
+  lcd3.init();
+  pinMode(RESET_NUPP, INPUT_PULLUP);
+  pinMode(STARDIANDUR, INPUT_PULLUP);
+  pinMode(FINISHIANDUR, INPUT_PULLUP);
+
+  // Kas IMU reageerib?
+  if (imuReageerib()) {
+    loodimine();
+    olek = OOTEL;
+  } else {
+    olek = VIGA;
+  }
+}
+
+// ================= A =================
+void loop() {
+  // Loe sisendid: RESET-nupp, stardiandur, finishiandur
+  reset  = digitalRead(RESET_NUPP)   == LOW;
+  start  = digitalRead(STARDIANDUR)  == LOW;
+  finish = digitalRead(FINISHIANDUR) == LOW;
+
+  // RESET vajutatud?
+  if (reset) {
+    taimer = 0;          // Taimer nullitakse, mäng katkestatakse
+    loodimine();
+    olek = OOTEL;
+    return;              // tagasi A juurde
+  }
+
+  // olek?
+  switch (olek) {
+    case OOTEL:  ootel();  break;
+    case MANG:   mang();   break;
+    case FINISH: finis();  break;
+    case VIGA:   viga();   break;
+  }
+}
+
+// ================= Alamprogrammid =================
+
+bool imuReageerib() {
+  Wire.beginTransmission(0x68);
+  return Wire.endTransmission() == 0;
+}
+
+void loodimine() {
+  // TODO: loe IMU kalle ja keera servosid, kuni platvorm on loodis
+}
+
+void ootel() {
+  // TODO: näita LCD-l "OOTEL"
+  if (start) {
+    taimer = millis();
+    olek = MANG;
+  }
+}
+
+void mang() {
+  // TODO: näita LCD-l jooksvat aega (millis() - taimer)
+  if (finish) {
+    olek = FINISH;
+  }
+}
+
+void finis() {
+  // TODO: näita LCD-l lõpuaega
+}
+
+void viga() {
+  // TODO: näita LCD-l "VIGA"
+}
